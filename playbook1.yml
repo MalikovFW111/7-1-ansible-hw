@@ -1,0 +1,29 @@
+---
+- name: Download, create dir and unpack archive
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    kafka_version: "3.6.0"
+    scala_version: "2.13"
+    download_dir: "/tmp"
+    unpack_dir: "/opt/kafka"
+  tasks:
+    - name: Create directory for unpacking
+      ansible.builtin.file:
+        path: "{{ unpack_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download Kafka archive
+      ansible.builtin.get_url:
+        url: "https://archive.apache.org/dist/kafka/{{ kafka_version }}/kafka_{{ scala_version }}-{{ kafka_version }}.tgz"
+        dest: "{{ download_dir }}/kafka_{{ scala_version }}-{{ kafka_version }}.tgz"
+        mode: "0644"
+
+    - name: Unpack archive
+      ansible.builtin.unarchive:
+        src: "{{ download_dir }}/kafka_{{ scala_version }}-{{ kafka_version }}.tgz"
+        dest: "{{ unpack_dir }}"
+        remote_src: true
+        extra_opts: ["--strip-components=1"]

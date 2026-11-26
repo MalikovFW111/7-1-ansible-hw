@@ -1,0 +1,13 @@
+---
+- name: Change system MOTD using a variable
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    motd_text: "Welcome to the server managed by Ansible. Be careful!"
+  tasks:
+    - name: Write new MOTD
+      ansible.builtin.copy:
+        content: "{{ motd_text }}\n"
+        dest: /etc/motd
+        mode: "0644"

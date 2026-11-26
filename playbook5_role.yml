@@ -1,0 +1,7 @@
+---
+- name: Deploy Apache using custom role
+  hosts: localhost
+  connection: local
+  become: yes
+  roles:
+    - apache_role

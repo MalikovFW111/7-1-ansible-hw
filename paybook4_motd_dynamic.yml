@@ -1,0 +1,15 @@
+---
+- name: Change MOTD with dynamic facts
+  hosts: localhost
+  connection: local
+  become: yes
+  tasks:
+    - name: Set dynamic MOTD with IP, Hostname and greeting
+      ansible.builtin.copy:
+        content: |
+          Hostname: {{ ansible_hostname }}
+          IP Address: {{ ansible_default_ipv4.address }}
+          
+          Хорошего дня, системный администратор!
+        dest: /etc/motd
+        mode: '0644'

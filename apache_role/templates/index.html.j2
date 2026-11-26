@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Server Information</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        li { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Характеристики сервера</h1>
+    <ul>
+        <li><strong>CPU:</strong> {{ ansible_processor_vcpus }} vCPU ({{ ansible_processor }})</li>
+        <li><strong>RAM:</strong> {{ ansible_memtotal_mb }} MB</li>
+        <li><strong>HDD Size:</strong> {% set first_disk = ansible_devices.keys() | list | sort | first %}{{ ansible_devices[first_disk].size }}</li>
+        <li><strong>IP Address:</strong> {{ ansible_default_ipv4.address }}</li>
+    </ul>
+</body>
+</html>

@@ -24,94 +24,164 @@
 
 ### Задание 1
 
-`Приведите ответ в свободной форме........`
+`Выполнены три плейбука: скачивание архива, установка tuned, изменение MOTD.`
 
-1. `Заполните здесь этапы выполнения, если требуется ....`
-2. `Заполните здесь этапы выполнения, если требуется ....`
-3. `Заполните здесь этапы выполнения, если требуется ....`
-4. `Заполните здесь этапы выполнения, если требуется ....`
-5. `Заполните здесь этапы выполнения, если требуется ....`
-6. 
+```yaml
+---
+- name: Download and unpack archive
+  hosts: localhost
+  connection: local
+  become: yes
+  tasks:
+    - name: Create directory for unpacking
+      ansible.builtin.file:
+        path: /opt/kafka
+        state: directory
+        mode: '0755'
 
+    - name: Download Kafka archive
+      ansible.builtin.get_url:
+        url: https://archive.apache.org/dist/kafka/3.6.0/kafka_2.13-3.6.0.tgz
+        dest: /tmp/kafka_2.13-3.6.0.tgz
+        mode: '0644'
+
+    - name: Unpack archive
+      ansible.builtin.unarchive:
+        src: /tmp/kafka_2.13-3.6.0.tgz
+        dest: /opt/kafka
+        remote_src: yes
+        extra_opts: [--strip-components=1]
 ```
-Поле для вставки кода...
-....
-....
-....
-....
+```
+---
+- name: Install and configure tuned
+  hosts: localhost
+  connection: local
+  become: yes
+  tasks:
+    - name: Install tuned package
+      ansible.builtin.apt:
+        name: tuned
+        state: present
+        update_cache: yes
+
+    - name: Start and enable tuned daemon
+      ansible.builtin.systemd:
+        name: tuned
+        state: started
+        enabled: yes
+```
+```yaml
+---
+- name: Install and configure tuned
+  hosts: localhost
+  connection: local
+  become: yes
+  tasks:
+    - name: Install tuned package
+      ansible.builtin.apt:
+        name: tuned
+        state: present
+        update_cache: yes
+
+    - name: Start and enable tuned daemon
+      ansible.builtin.systemd:
+        name: tuned
+        state: started
+        enabled: yes
+```
+```yaml
+---
+- name: Change system MOTD
+  hosts: localhost
+  connection: local
+  become: yes
+  vars:
+    my_custom_motd: "Добро пожаловать! Система управляется с помощью Ansible."
+  tasks:
+    - name: Set custom MOTD
+      ansible.builtin.copy:
+        content: "{{ my_custom_motd }}\n"
+        dest: /etc/motd
+        mode: '0644'
 ```
 
-`При необходимости прикрепитe сюда скриншоты
-![Название скриншота 1](ссылка на скриншот 1)`
 
 
 ---
 
 ### Задание 2
 
-`Приведите ответ в свободной форме........`
+`Модифицирован плейбук из задания 1 (пункт 3) для использования динамических фактов`
 
-1. `Заполните здесь этапы выполнения, если требуется ....`
-2. `Заполните здесь этапы выполнения, если требуется ....`
-3. `Заполните здесь этапы выполнения, если требуется ....`
-4. `Заполните здесь этапы выполнения, если требуется ....`
-5. `Заполните здесь этапы выполнения, если требуется ....`
-6. 
-
+```yaml
+---
+- name: Change MOTD with dynamic facts
+  hosts: localhost
+  connection: local
+  become: yes
+  tasks:
+    - name: Set dynamic MOTD with IP, Hostname and greeting
+      ansible.builtin.copy:
+        content: |
+          Hostname: {{ ansible_hostname }}
+          IP Address: {{ ansible_default_ipv4.address }}
+          
+          Хорошего дня, системный администратор!
+        dest: /etc/motd
+        mode: '0644'
 ```
-Поле для вставки кода...
-....
-....
-....
-....
-```
 
-`При необходимости прикрепитe сюда скриншоты
-![Название скриншота 2](ссылка на скриншот 2)`
 
 
 ---
 
 ### Задание 3
 
-`Приведите ответ в свободной форме........`
+`Создана роль apache_role для установки и настройки Apache с использованием Jinja2-шаблона и handler-ов.`
+ 
+```yaml
+---
+- name: Install Apache web server
+  ansible.builtin.apt:
+    name: apache2
+    state: present
+    update_cache: yes
 
-1. `Заполните здесь этапы выполнения, если требуется ....`
-2. `Заполните здесь этапы выполнения, если требуется ....`
-3. `Заполните здесь этапы выполнения, если требуется ....`
-4. `Заполните здесь этапы выполнения, если требуется ....`
-5. `Заполните здесь этапы выполнения, если требуется ....`
-6. 
+- name: Configure Apache ServerName (triggers handler on config change)
+  ansible.builtin.lineinfile:
+    path: /etc/apache2/apache2.conf
+    regexp: '^#?ServerName'
+    line: "ServerName {{ ansible_hostname }}"
+    state: present
+  notify: Restart Apache
 
+- name: Deploy index.html from Jinja2 template
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Open port 80 in UFW
+  community.general.ufw:
+    rule: allow
+    port: '80'
+    proto: tcp
+
+- name: Start and enable Apache service
+  ansible.builtin.systemd:
+    name: apache2
+    state: started
+    enabled: yes
+
+- name: Check website availability
+  ansible.builtin.uri:
+    url: "http://{{ ansible_default_ipv4.address }}/"
+    status_code: 200
+  register: web_status
+  retries: 3
+  delay: 2
+  until: web_status.status == 200
 ```
-Поле для вставки кода...
-....
-....
-....
-....
-```
-
-`При необходимости прикрепитe сюда скриншоты
-![Название скриншота](ссылка на скриншот)`
-
-### Задание 4
-
-`Приведите ответ в свободной форме........`
-
-1. `Заполните здесь этапы выполнения, если требуется ....`
-2. `Заполните здесь этапы выполнения, если требуется ....`
-3. `Заполните здесь этапы выполнения, если требуется ....`
-4. `Заполните здесь этапы выполнения, если требуется ....`
-5. `Заполните здесь этапы выполнения, если требуется ....`
-6. 
-
-```
-Поле для вставки кода...
-....
-....
-....
-....
-```
-
-`При необходимости прикрепитe сюда скриншоты
-![Название скриншота](ссылка на скриншот)`
